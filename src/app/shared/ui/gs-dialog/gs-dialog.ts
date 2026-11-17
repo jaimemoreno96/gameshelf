@@ -7,7 +7,7 @@ import {
   input,
   output,
 } from '@angular/core';
-
+import { A11yModule } from '@angular/cdk/a11y';
 @Directive({
   selector: '[dialog-header]',
 })
@@ -23,19 +23,21 @@ export class DialogFooterSlot {}
     '[attr.open]': 'open() ? "" : null',
     role: 'presentation',
   },
-  imports: [],
+  imports: [A11yModule],
   selector: 'gs-dialog',
   styleUrl: './gs-dialog.css',
   templateUrl: './gs-dialog.html',
 })
 export class GsDialog {
+  readonly generatedId = `gs-dialog-${crypto.randomUUID()}`;
   readonly open = input(false);
   readonly openChange = output<boolean>();
+  readonly ariaLabel = input<string>();
 
   readonly title = input('');
   readonly size = input<'sm' | 'md' | 'lg'>('md');
   readonly dismissible = input(true);
-  readonly labelId = input('dialog-title');
+  readonly labelId = input(this.generatedId + '-label');
 
   readonly sizeClass = computed(() => {
     const classes = {

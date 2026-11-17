@@ -5,6 +5,8 @@
     (click)="onBackdropClick($event)"
   >
     <section
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
       [class]="
         'relative w-full rounded-xl border border-slate-600 bg-slate-900 p-4 shadow-xl md:p-6 ' +
         sizeClass()
@@ -12,7 +14,7 @@
       role="dialog"
       aria-modal="true"
       [attr.aria-labelledby]="title() ? labelId() : null"
-      [attr.aria-label]="title() ? null : 'Dialog'"
+      [attr.aria-label]="title() ? null : ariaLabel()"
     >
       <header class="flex items-center justify-between gap-4 border-b border-slate-600 pb-4">
         @if (hasHeaderSlot()) {

@@ -27,8 +27,6 @@ export class GsInput implements ControlValueAccessor {
   readonly error = input<string | null>(null);
   readonly required = input(false);
   readonly disabled = input(false);
-  readonly handleOnChange = input<(e: Event) => void>();
-  readonly handleOnBlur = input<(e: Event) => void>();
 
   readonly value = signal('');
   readonly controlDisabled = signal(false);
@@ -59,16 +57,7 @@ export class GsInput implements ControlValueAccessor {
     this.onChange(target.value);
   }
 
-  handleChange(event: Event): void {
-    if (this.handleOnChange) {
-      this.handleOnChange();
-    }
-  }
-
-  handleBlur(event: Event): void {
-    if (this.handleOnBlur) {
-      this.handleOnBlur();
-    }
+  handleBlur(): void {
     this.onTouched();
   }
 }

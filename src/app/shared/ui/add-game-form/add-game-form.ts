@@ -1,23 +1,36 @@
-import { Component, input } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { GsAutocomplete } from '../gs-autocomplete/gs-autocomplete';
-import { GsInput } from '../gs-input/gs-input';
+import { SelectOption } from '../gs-select/gs-select';
 
 @Component({
-  imports: [GsAutocomplete, GsInput],
   selector: 'app-add-game-form',
+  standalone: true,
+  imports: [GsAutocomplete, ReactiveFormsModule],
   styleUrl: './add-game-form.css',
   templateUrl: './add-game-form.html',
 })
 export class AddGameForm {
-  handleOnChange(event: Event): void {
-    console.log('OnChange');
+  private readonly formBuilder = inject(FormBuilder);
 
-    const inputElement = event.target as HTMLInputElement;
-    const inputValue = inputElement.value;
-    console.log('Input value changed:', inputValue);
-  }
+  readonly addGameForm = this.formBuilder.group({
+    title: ['', { nonNullable: true }],
+  });
 
-  handleOnBlur(event: Event): void {
-    console.log('Input field lost focus');
-  }
+  private readonly games: readonly SelectOption[] = [
+    { value: 'hollow-knight', label: 'Hollow Knight' },
+    { value: 'celeste', label: 'Celeste' },
+    { value: 'stardew-valley', label: 'Stardew Valley' },
+  ];
+
+  readonly searchGames = (query: string): readonly SelectOption[] => {
+    const normalizedQuery = query.trim().toLowerCase();
+
+    return this.games.filter((game) => game.label.toLowerCase().includes(normalizedQuery));
+  };
+
+  readonly onGameSelected = (option: SelectOption) => {
+    console.log(option.value);
+    
+  };
 }

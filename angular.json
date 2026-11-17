@@ -71,7 +71,8 @@
               "buildTarget": "gameshelf:build:production"
             },
             "development": {
-              "buildTarget": "gameshelf:build:development"
+              "buildTarget": "gameshelf:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"
