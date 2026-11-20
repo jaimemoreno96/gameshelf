@@ -1,4 +1,13 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { ControlValueAccessor, NgControl } from '@angular/forms';
 import { SelectOption } from '../gs-select/gs-select';
 import { debounce } from '../../utils/debounce';
@@ -6,7 +15,6 @@ import { debounce } from '../../utils/debounce';
 @Component({
   imports: [],
   selector: 'gs-autocomplete',
-  standalone: true,
   styleUrl: './gs-autocomplete.css',
   templateUrl: './gs-autocomplete.html',
 })
@@ -15,9 +23,13 @@ export class GsAutocomplete implements ControlValueAccessor {
     self: true,
     optional: true,
   });
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly label = input.required<string>();
   readonly id = input.required<string>();
-  readonly search = input.required<(query: string) => readonly SelectOption[]>();
+  readonly options = input.required<readonly SelectOption[]>();
+  readonly loading = input(false);
+  readonly search = output<string>();
   readonly selected = output<SelectOption>();
 
   readonly placeholder = input<string | null>(null);
@@ -32,12 +44,13 @@ export class GsAutocomplete implements ControlValueAccessor {
   readonly isOpen = signal(false);
   readonly activeIndex = signal(-1);
   readonly controlDisabled = signal(false);
+  private readonly pendingQuery = signal<string | null>(null);
+  private readonly optionsAreStale = signal(false);
 
   readonly isDisabled = computed(() => this.disabled() || this.controlDisabled());
-  readonly options = computed(() => this.search()(this.query()));
   readonly listboxId = computed(() => `${this.id()}-listbox`);
   readonly showList = computed(
-    () => this.isOpen() && !this.isDisabled() && this.options().length > 0,
+    () => this.isOpen() && !this.isDisabled() && !this.optionsAreStale() && this.options().length > 0,
   );
   readonly activeDescendantId = computed(() => {
     const index = this.activeIndex();
@@ -45,26 +58,70 @@ export class GsAutocomplete implements ControlValueAccessor {
       ? this.optionId(index)
       : null;
   });
+  readonly statusMessage = computed<string | null>(() => {
+    if (this.loading()) {
+      return 'Searching…';
+    }
+
+    if (this.pendingQuery() !== null && this.options().length === 0) {
+      return 'No results found';
+    }
+
+    return null;
+  });
 
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
+  private optionsAtEmit: readonly SelectOption[] | null = null;
+
+  private readonly emitSearch = debounce((query: string): void => {
+    this.optionsAtEmit = this.options();
+    this.pendingQuery.set(query);
+    this.search.emit(query);
+  }, 500);
 
   constructor() {
     if (this.ngControl) {
       this.ngControl.valueAccessor = this;
     }
+
+    effect(() => {
+      const options = this.options();
+
+      // A search is pending: open the list only when new results for the
+      // pending query arrive (i.e. the options reference changed since the
+      // query was emitted). This prevents a previous query's results from
+      // being re-shown while a newer search is in flight.
+      if (this.pendingQuery() !== null) {
+        if (options.length > 0 && options !== this.optionsAtEmit && !this.isDisabled()) {
+          this.optionsAreStale.set(false);
+          this.openList();
+        }
+        return;
+      }
+
+      // A value was written before its options arrived; resolve its label now.
+      const currentValue = this.value();
+      if (currentValue !== '' && this.query() === currentValue) {
+        const label = options.find((option) => option.value === currentValue)?.label;
+        if (label) {
+          this.query.set(label);
+        }
+      }
+    });
+
+    this.destroyRef.onDestroy(() => this.emitSearch.cancel());
   }
 
   writeValue(value: unknown): void {
     const nextValue = typeof value === 'string' ? value : '';
-    const selectedOption = nextValue
-      ? (this.options().find((option) => option.value === nextValue) ??
-        this.search()('').find((option) => option.value === nextValue))
-      : undefined;
-    const displayValue = selectedOption?.label ?? nextValue;
+    const displayValue = this.resolveLabel(nextValue) ?? nextValue;
 
     this.value.set(nextValue);
     this.query.set(displayValue);
+    this.pendingQuery.set(null);
+    this.optionsAreStale.set(false);
+    this.emitSearch.cancel();
     this.closeList();
   }
 
@@ -79,6 +136,7 @@ export class GsAutocomplete implements ControlValueAccessor {
   setDisabledState(isDisabled: boolean): void {
     this.controlDisabled.set(isDisabled);
     if (isDisabled) {
+      this.cancelPendingSearch();
       this.closeList();
     }
   }
@@ -88,24 +146,36 @@ export class GsAutocomplete implements ControlValueAccessor {
       return;
     }
     const target = event.target as HTMLInputElement;
+    const text = target.value;
 
-    if (target.value === '') {
-      this.onChange('');
-      this.closeList();
+    this.emitSearch.cancel();
+    this.pendingQuery.set(null);
+    this.optionsAreStale.set(true);
+    this.closeList();
+
+    if (text === '') {
+      this.query.set('');
+      if (this.value() !== '') {
+        this.value.set('');
+        this.onChange('');
+      }
+      this.search.emit('');
       return;
     }
 
-    debounce(() => {
-      this.query.set(target.value);
-      console.log(target.value);
+    // Clear a previous selection when the user edits the displayed text.
+    if (this.value() !== '' && text !== this.query()) {
+      this.value.set('');
+      this.onChange('');
+    }
 
-      this.activeIndex.set(-1);
-      this.openList();
-    }, 500)(this.query());
+    this.query.set(text);
+    this.emitSearch(text);
   }
 
   onBlur(): void {
     this.onTouched();
+    this.cancelPendingSearch();
     this.closeList();
   }
 
@@ -148,11 +218,13 @@ export class GsAutocomplete implements ControlValueAccessor {
       case 'Escape': {
         if (this.isOpen()) {
           event.preventDefault();
+          this.cancelPendingSearch();
           this.closeList();
         }
         break;
       }
       case 'Tab': {
+        this.cancelPendingSearch();
         this.closeList();
         break;
       }
@@ -160,7 +232,7 @@ export class GsAutocomplete implements ControlValueAccessor {
   }
 
   openList(): void {
-    if (this.isDisabled()) {
+    if (this.isDisabled() || this.optionsAreStale()) {
       return;
     }
     this.isOpen.set(true);
@@ -183,10 +255,26 @@ export class GsAutocomplete implements ControlValueAccessor {
     this.onTouched();
 
     this.selected.emit(option);
+
+    this.pendingQuery.set(null);
+    this.optionsAreStale.set(false);
+    this.emitSearch.cancel();
     this.closeList();
   }
 
   optionId(index: number): string {
     return `${this.id()}-option-${index}`;
+  }
+
+  private resolveLabel(nextValue: string): string | undefined {
+    if (nextValue === '') {
+      return undefined;
+    }
+    return this.options().find((option) => option.value === nextValue)?.label;
+  }
+
+  private cancelPendingSearch(): void {
+    this.pendingQuery.set(null);
+    this.emitSearch.cancel();
   }
 }

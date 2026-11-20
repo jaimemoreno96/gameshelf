@@ -3,11 +3,13 @@
   <gs-autocomplete
     label="Game title"
     id="game-title"
-    name="title"
+    name="externalId"
     placeholder="Search for a game"
     [required]="true"
-    [search]="searchGames"
-    formControlName="title"
-    (selected)="onGameSelected($event)"
+    [options]="options()"
+    [loading]="backlogStore.isSearching()"
+    formControlName="externalId"
+    (search)="onSearch($event)"
+    (selected)="onSelected($event)"
   />
 </form>

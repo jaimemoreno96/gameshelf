@@ -58,6 +58,12 @@
     </ul>
   </div>
 
+  @if (statusMessage()) {
+    <p role="status" aria-live="polite" class="mt-1.5 text-xs text-gray-400">
+      {{ statusMessage() }}
+    </p>
+  }
+
   @if (hint()) {
     <p [id]="id() + '-hint'" class="mt-1.5 text-xs text-gray-400">{{ hint() }}</p>
   }

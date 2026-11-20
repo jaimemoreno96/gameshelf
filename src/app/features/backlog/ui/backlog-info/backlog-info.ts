@@ -4,7 +4,7 @@ import {
   DialogHeaderSlot,
   GsDialog,
 } from '../../../../shared/ui/gs-dialog/gs-dialog';
-import { AddGameForm } from '../../../../shared/ui/add-game-form/add-game-form';
+import { AddGameForm } from '../add-game-form/add-game-form';
 
 @Component({
   selector: 'backlog-info',
