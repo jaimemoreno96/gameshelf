@@ -1,7 +1,6 @@
 import {
   Component,
   Directive,
-  HostListener,
   computed,
   contentChild,
   input,
@@ -22,6 +21,7 @@ export class DialogFooterSlot {}
   host: {
     '[attr.open]': 'open() ? "" : null',
     role: 'presentation',
+    '(document:keydown.escape)': 'onEscape($event)',
   },
   imports: [A11yModule],
   selector: 'gs-dialog',
@@ -64,8 +64,11 @@ export class GsDialog {
     }
   }
 
-  @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event): void {
+    if (event.defaultPrevented) {
+      return;
+    }
+
     if (this.open() && this.dismissible()) {
       event.preventDefault();
       this.close();

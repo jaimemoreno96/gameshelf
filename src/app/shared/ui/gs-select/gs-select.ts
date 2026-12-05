@@ -26,7 +26,7 @@ export type SelectOption = {
   ],
 })
 export class GsSelect implements ControlValueAccessor {
-  readonly label = input.required<string>();
+  readonly label = input<string>();
   readonly id = input.required<string>();
   readonly options = input.required<SelectOption[]>();
   readonly name = input<string | null>(null);

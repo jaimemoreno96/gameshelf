@@ -1,0 +1,110 @@
+<form [formGroup]="addGameForm" class="flex w-full flex-col gap-4">
+  <gs-autocomplete
+    id="game-title"
+    name="externalId"
+    label="Search games"
+    placeholder="Search for a game..."
+    [options]="options()"
+    [loading]="gamesStore.isSearching()"
+    formControlName="externalId"
+    (search)="onSearch($event)"
+    (selected)="onSelected($event)"
+  />
+  @if (gamesStore.selectedGames().length > 0) {
+    <div class="flex justify-between w-full">
+      <h6 class="text-white">Selected games ({{ gamesStore.selectedGames().length }})</h6>
+      <button
+        type="button"
+        class="rounded-md bg-transparent px-2 py-1 text-sm text-white hover:bg-slate-600 transition-colors duration-200 cursor-pointer"
+        /* (click)="gamesStore.clearSelectedGames()" */
+      >
+        Clear all
+      </button>
+    </div>
+  }
+  <div class="grid grid-cols-1 gap-2 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+    @for (selectedGame of gamesStore.selectedGames(); track $index) {
+      <div class="flex flex-col gap-2">
+        <div class="relative">
+          <div class="flex items-center rounded-md shadow-sm">
+            <img
+              [src]="selectedGame.coverImageUrl"
+              alt="{{ selectedGame.title }} cover image"
+              class="w-full rounded-md object-cover"
+            />
+          </div>
+          <div class="absolute top-0 right-0">
+            <button
+              type="button"
+              class="flex justify-center items-center rounded-full w-6 h-6 bg-black/60 p-1 text-white hover:bg-black/80 cursor-pointer transition-colors duration-200"
+              /* (click)="onRemoveSelectedGame(selectedGame)" */
+            >
+              &times;
+            </button>
+          </div>
+        </div>
+        <p class="text-sm text-gray-300">{{ selectedGame.title }}</p>
+        <p class="text-xs text-gray-400">{{ selectedGame.releaseDate.getFullYear() }}</p>
+        <div class="flex w-full h-full items-center gap-1">
+          @switch (addGameForm.get('status-' + $index)?.value) {
+            @case ('backlog') {
+              <svg class="w-2 h-2 text-gray-400" [pIcon]="'circle-fill'"></svg>
+            }
+            @case ('playing') {
+              <svg class="w-2 h-2 text-blue-400" [pIcon]="'circle-fill'"></svg>
+            }
+            @case ('on-hold') {
+              <svg class="w-2 h-2 text-yellow-400" [pIcon]="'circle-fill'"></svg>
+            }
+            @case ('completed') {
+              <svg class="w-2 h-2 text-green-400" [pIcon]="'circle-fill'"></svg>
+            }
+            @case ('dropped') {
+              <svg class="w-2 h-2 text-red-400" [pIcon]="'circle-fill'"></svg>
+            }
+          }
+          <gs-select
+            [id]="'status-' + $index"
+            [name]="'status-' + $index"
+            placeholder="Select a status"
+            [options]="statusOptions()"
+            [formControlName]="'status-' + $index"
+            value="backlog"
+          />
+        </div>
+      </div>
+    }
+  </div>
+</form>
+<div class="flex w-full justify-end gap-2 p-4" dialog-footer>
+  <button
+    type="button"
+    class="bg-transparent hover:bg-slate-600 text-white border border-gray-500 font-bold py-2 px-4 rounded hover:cursor-pointer"
+    (click)="closeRequested.emit()"
+  >
+    Cancel
+  </button>
+  <button
+    type="button"
+    [ngClass]="{
+      'bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded hover:cursor-pointer':
+        gamesStore.selectedGames().length > 0,
+      'bg-gray-500 text-gray-300 font-bold py-2 px-4 rounded cursor-not-allowed':
+        gamesStore.selectedGames().length === 0,
+    }"
+    disabled="{{ gamesStore.selectedGames().length === 0 }}"
+    (click)="addGames()"
+  >
+    @switch (gamesStore.selectedGames().length) {
+      @case (1) {
+        Add 1 game
+      }
+      @case (0) {
+        Add games
+      }
+      @default {
+        Add {{ gamesStore.selectedGames().length }} games
+      }
+    }
+  </button>
+</div>

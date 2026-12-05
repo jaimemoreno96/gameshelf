@@ -32,6 +32,8 @@ export function mapGameResponseToGame(response: GameResponse): Game {
     // `new Date(0)` denotes an unknown release date when the DTO omits it or
     // provides an invalid value.
     releaseDate: parseReleaseDate(response.releaseDate),
-    platforms: [],
+    platforms: response.platforms ?? [],
+    genres: response.genres ?? [],
+    screenshotUrls: response.screenshotUrls ?? [],
   };
 }

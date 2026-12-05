@@ -9,6 +9,8 @@ function makeGame(id: string, title: string): Game {
     coverImageUrl: '',
     releaseDate: new Date(0),
     platforms: [],
+    genres: [],
+    screenshotUrls: [],
   };
 }
 

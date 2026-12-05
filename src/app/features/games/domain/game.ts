@@ -4,7 +4,7 @@ export interface Game {
   description: string;
   coverImageUrl: string;
   releaseDate: Date;
-  platforms: GamePlatform[];
+  platforms: string[];
+  genres: string[];
+  screenshotUrls: string[];
 }
-
-export type GamePlatform = 'pc' | 'playstation' | 'xbox' | 'nintendo';

@@ -1,13 +1,16 @@
 <div class="w-full">
-  <label [for]="id()" class="mb-2 block text-sm font-medium text-gray-300">
-    {{ label() }}
-    @if (required()) {
-      <span aria-hidden="true" class="text-red-500">*</span>
-      <span class="sr-only">(required)</span>
-    }
-  </label>
+  @if (label()) {
+    <label [for]="id()" class="mb-2 block text-sm font-medium text-gray-300">
+      {{ label() }}
+      @if (required()) {
+        <span aria-hidden="true" class="text-red-500">*</span>
+        <span class="sr-only">(required)</span>
+      }
+    </label>
+  }
 
-  <div class="relative">
+  <div class="relative w-full">
+    <svg class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" data-p-icon="search"></svg>
     <input
       [id]="id()"
       [name]="name()"
@@ -22,15 +25,11 @@
       [attr.aria-controls]="listboxId()"
       [attr.aria-activedescendant]="activeDescendantId()"
       [attr.aria-invalid]="error() ? 'true' : null"
-      [attr.aria-describedby]="
-        hint() || error()
-          ? [hint() ? id() + '-hint' : '', error() ? id() + '-error' : ''].join(' ').trim()
-          : null
-      "
+      [attr.aria-describedby]="describedBy()"
       (input)="onInput($event)"
       (blur)="onBlur()"
       (keydown)="onKeydown($event)"
-      class="w-full rounded-md border bg-slate-900 px-3 py-2.5 text-sm text-gray-100 shadow-sm outline-none transition-colors placeholder:text-gray-500 focus:ring-2 border-slate-700 focus:border-blue-500 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+      class="w-full rounded-md border bg-slate-900 py-2.5 pl-10 pr-3 text-sm text-gray-100 shadow-sm outline-none transition-colors placeholder:text-gray-500 focus:ring-2 border-slate-700 focus:border-blue-500 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
       [class.border-red-500]="error()"
       [class.focus:border-red-500]="error()"
       [class.focus:ring-red-500]="error()"

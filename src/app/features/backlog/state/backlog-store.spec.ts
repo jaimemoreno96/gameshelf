@@ -2,31 +2,20 @@ import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameApiService } from '../../games/data-access/services/game-api.service';
 import type { GameResponse } from '../../../shared/api/generated/model/gameResponse';
-import type { GameSearchResponse } from '../../../shared/api/generated/model/gameSearchResponse';
 import type { BacklogGameStatus } from '../domain/backlog-columns';
 import { BacklogStore } from './backlog-store';
 
 describe('BacklogStore', () => {
   let findAllCalls: Subject<GameResponse[]>[];
-  let searchCalls: Subject<GameSearchResponse[]>[];
-  let searchArgs: { query: string; limit?: number }[];
   let store: InstanceType<typeof BacklogStore>;
 
   beforeEach(() => {
     findAllCalls = [];
-    searchCalls = [];
-    searchArgs = [];
 
     const mockApi = {
       findAll: () => {
         const subject = new Subject<GameResponse[]>();
         findAllCalls.push(subject);
-        return subject;
-      },
-      search: (query: string, limit?: number) => {
-        searchArgs.push({ query, limit });
-        const subject = new Subject<GameSearchResponse[]>();
-        searchCalls.push(subject);
         return subject;
       },
     };
@@ -44,11 +33,6 @@ describe('BacklogStore', () => {
     description: '',
     coverImageUrl: '',
     releaseDate: '2020-01-01',
-  });
-
-  const gameSearchResponse = (externalId: number, name: string): GameSearchResponse => ({
-    externalId,
-    name,
   });
 
   const seed = (responses: GameResponse[]): void => {
@@ -205,120 +189,4 @@ describe('BacklogStore', () => {
     expect(store.backlogItems()).toEqual(before);
   });
 
-  it('should expose an empty initial search state', () => {
-    expect(store.searchResults()).toEqual([]);
-    expect(store.isSearching()).toBe(false);
-    expect(store.searchError()).toBeNull();
-  });
-
-  it('should search games, forwarding query and limit, and populate results', () => {
-    store.searchGames({ query: 'hollow', limit: 5 });
-
-    expect(store.isSearching()).toBe(true);
-    expect(store.searchError()).toBeNull();
-    expect(searchArgs).toEqual([{ query: 'hollow', limit: 5 }]);
-
-    searchCalls[0].next([gameSearchResponse(10, 'Hollow Knight')]);
-    searchCalls[0].complete();
-
-    expect(store.isSearching()).toBe(false);
-    expect(store.searchResults()).toHaveLength(1);
-    expect(store.searchResults()[0].name).toBe('Hollow Knight');
-    expect(store.searchResults()[0].externalId).toBe(10);
-  });
-
-  it('should keep previous results and set an error on search failure', () => {
-    store.searchGames({ query: 'hollow' });
-    searchCalls[0].next([gameSearchResponse(10, 'Hollow Knight')]);
-    searchCalls[0].complete();
-    expect(store.searchResults()).toHaveLength(1);
-
-    store.searchGames({ query: 'celeste' });
-    searchCalls[1].error(new Error('network down'));
-
-    expect(store.isSearching()).toBe(false);
-    expect(store.searchError()).toBe('Could not search games.');
-    expect(store.searchResults()).toHaveLength(1);
-    expect(store.searchResults()[0].name).toBe('Hollow Knight');
-  });
-
-  it('should recover after a failed search', () => {
-    store.searchGames({ query: 'hollow' });
-    searchCalls[0].error(new Error('network down'));
-    expect(store.searchError()).toBe('Could not search games.');
-
-    store.searchGames({ query: 'celeste' });
-    searchCalls[1].next([gameSearchResponse(20, 'Celeste')]);
-    searchCalls[1].complete();
-
-    expect(store.searchError()).toBeNull();
-    expect(store.searchResults()[0].name).toBe('Celeste');
-  });
-
-  it('should not let a cancelled search overwrite a newer search', () => {
-    store.searchGames({ query: 'hollow' });
-    store.searchGames({ query: 'celeste' });
-
-    expect(store.isSearching()).toBe(true);
-
-    // The first (cancelled) request emits after cancellation; it must be ignored.
-    searchCalls[0].next([gameSearchResponse(10, 'Hollow Knight')]);
-    searchCalls[0].complete();
-
-    expect(store.isSearching()).toBe(true);
-    expect(store.searchResults()).toEqual([]);
-
-    searchCalls[1].next([gameSearchResponse(20, 'Celeste')]);
-    searchCalls[1].complete();
-
-    expect(store.isSearching()).toBe(false);
-    expect(store.searchResults()[0].name).toBe('Celeste');
-  });
-
-  it('should replace results with an empty list on an empty successful search', () => {
-    store.searchGames({ query: 'hollow' });
-    searchCalls[0].next([gameSearchResponse(10, 'Hollow Knight')]);
-    searchCalls[0].complete();
-    expect(store.searchResults()).toHaveLength(1);
-
-    store.searchGames({ query: 'zzzz' });
-    searchCalls[1].next([]);
-    searchCalls[1].complete();
-
-    expect(store.searchResults()).toEqual([]);
-  });
-
-  it('should reset search state without calling the API for an empty or whitespace query', () => {
-    store.searchGames({ query: '' });
-    store.searchGames({ query: '   ' });
-
-    expect(searchCalls).toHaveLength(0);
-    expect(store.isSearching()).toBe(false);
-    expect(store.searchError()).toBeNull();
-    expect(store.searchResults()).toEqual([]);
-  });
-
-  it('should clear previous results when searching with an empty query', () => {
-    store.searchGames({ query: 'hollow' });
-    searchCalls[0].next([gameSearchResponse(10, 'Hollow Knight')]);
-    searchCalls[0].complete();
-    expect(store.searchResults()).toHaveLength(1);
-
-    store.searchGames({ query: '' });
-
-    expect(searchCalls).toHaveLength(1);
-    expect(store.searchResults()).toEqual([]);
-    expect(store.isSearching()).toBe(false);
-  });
-
-  it('should allow moving while a search is pending', () => {
-    seed([gameResponse(1, 'A'), gameResponse(2, 'B')]);
-
-    store.searchGames({ query: 'hollow' });
-    expect(store.isSearching()).toBe(true);
-
-    store.moveGame('1', 'playing', 0);
-
-    expect(store.gamesByStatus().playing.map((item) => item.id)).toEqual(['1']);
-  });
 });

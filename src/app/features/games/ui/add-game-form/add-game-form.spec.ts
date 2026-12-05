@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { vi } from 'vitest';
-import { GameApiService } from '../../../games/data-access/services/game-api.service';
+import { GameApiService } from '../../data-access/services/game-api.service';
 import type { GameResponse } from '../../../../shared/api/generated/model/gameResponse';
 import type { GameSearchResponse } from '../../../../shared/api/generated/model/gameSearchResponse';
 import { AddGameForm } from './add-game-form';
@@ -65,11 +65,39 @@ describe('AddGameForm', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should request closing when Cancel is clicked', () => {
+    const closeRequested = vi.fn();
+    component.closeRequested.subscribe(closeRequested);
+    fixture.detectChanges();
+
+    const cancel = Array.from(
+      (fixture.nativeElement.querySelectorAll('[dialog-footer] button') ?? []) as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.trim() === 'Cancel');
+
+    cancel?.click();
+
+    expect(closeRequested).toHaveBeenCalledTimes(1);
+  });
+
+  it('should request closing when Save is clicked', () => {
+    const closeRequested = vi.fn();
+    component.closeRequested.subscribe(closeRequested);
+    fixture.detectChanges();
+
+    const save = Array.from(
+      (fixture.nativeElement.querySelectorAll('[dialog-footer] button') ?? []) as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.trim() === 'Save');
+
+    save?.click();
+
+    expect(closeRequested).toHaveBeenCalledTimes(1);
+  });
+
   it('should render the label associated with the autocomplete input', () => {
     fixture.detectChanges();
     const label = fixture.nativeElement.querySelector('label') as HTMLLabelElement;
     expect(label.getAttribute('for')).toBe('game-title');
-    expect(label.textContent?.trim()).toContain('Game title');
+    expect(label.textContent?.trim()).toContain('Search games');
   });
 
   it('should search games when typing and select a result by external id', () => {
@@ -88,7 +116,7 @@ describe('AddGameForm', () => {
     flush();
 
     const labels = options().map((option) => option.textContent?.trim());
-    expect(labels).toEqual(['Celeste']);
+    expect(labels).toEqual(['Celeste (N/A)']);
 
     options()[0].click();
     fixture.detectChanges();

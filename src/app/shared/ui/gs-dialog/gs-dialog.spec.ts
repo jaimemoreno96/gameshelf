@@ -75,7 +75,7 @@ describe('GsDialog', () => {
     fixture.detectChanges();
     const title = panel()?.querySelector('h2');
     expect(title?.textContent?.trim()).toBe('Test dialog');
-    expect(panel()?.getAttribute('aria-labelledby')).toBe('dialog-title');
+    expect(panel()?.getAttribute('aria-labelledby')).toBe(component.labelId());
   });
 
   it('should project default body content', () => {
@@ -149,6 +149,15 @@ describe('GsDialog', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
     expect(host.open).toBe(false);
+  });
+
+  it('should not close on Escape already handled by an inner control', () => {
+    fixture.detectChanges();
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    escape.preventDefault();
+    document.dispatchEvent(escape);
+    fixture.detectChanges();
+    expect(host.open).toBe(true);
   });
 
   it('should not close from the button, backdrop, or Escape when dismissible is false', () => {

@@ -15,5 +15,9 @@ export interface GameResponse {
     description?: string;
     coverImageUrl?: string;
     releaseDate?: string;
+    rating?: number;
+    platforms?: Array<string>;
+    genres?: Array<string>;
+    screenshotUrls?: Array<string>;
 }
 

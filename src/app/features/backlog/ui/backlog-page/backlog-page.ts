@@ -1,17 +1,17 @@
-import { Component, OnInit } from '@angular/core';
-import { BacklogInfo } from '../backlog-info/backlog-info';
+import { Component } from '@angular/core';
 import { BACKLOG_COLUMN_LABELS, BacklogGameStatus } from '../../domain/backlog-columns';
 import { BacklogColumn } from '../backlog-column/backlog-column';
 import { BacklogGame } from '../../domain/backlog-game';
 import { CdkDropListGroup } from '@angular/cdk/drag-drop';
+import { GsNavbar } from '../../../../shared/ui/gs-navbar/gs-navbar';
 
 @Component({
   selector: 'backlog-page',
   templateUrl: './backlog-page.html',
   styleUrl: './backlog-page.css',
-  imports: [BacklogInfo, BacklogColumn, CdkDropListGroup],
+  imports: [GsNavbar, BacklogColumn, CdkDropListGroup],
 })
-export class BacklogPage implements OnInit {
+export class BacklogPage {
   readonly backlogColumnLabels = BACKLOG_COLUMN_LABELS;
   readonly userName = 'user152345';
 
@@ -27,6 +27,8 @@ export class BacklogPage implements OnInit {
           coverImageUrl: 'https://via.placeholder.com/150',
           releaseDate: new Date(),
           platforms: [],
+          genres: [],
+          screenshotUrls: [],
         },
         status: 'backlog',
         priority: 'high',
@@ -44,6 +46,8 @@ export class BacklogPage implements OnInit {
           coverImageUrl: 'https://via.placeholder.com/150',
           releaseDate: new Date(),
           platforms: [],
+          genres: [],
+          screenshotUrls: [],
         },
         status: 'backlog',
         priority: 'high',
@@ -61,6 +65,8 @@ export class BacklogPage implements OnInit {
           coverImageUrl: 'https://via.placeholder.com/150',
           releaseDate: new Date(),
           platforms: [],
+          genres: [],
+          screenshotUrls: [],
         },
         status: 'backlog',
         priority: 'high',
@@ -80,6 +86,8 @@ export class BacklogPage implements OnInit {
           coverImageUrl: 'https://via.placeholder.com/150',
           releaseDate: new Date(),
           platforms: [],
+          genres: [],
+          screenshotUrls: [],
         },
         status: 'playing',
         priority: 'medium',
@@ -92,12 +100,4 @@ export class BacklogPage implements OnInit {
     completed: [],
     dropped: [],
   };
-  isAddGameDialogOpen: boolean = false;
-  ngOnInit(): void {
-
-  }
-
-  closeAddGameDialog() {
-    this.isAddGameDialogOpen = false;
-  }
 }

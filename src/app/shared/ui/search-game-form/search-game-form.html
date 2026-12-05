@@ -1,0 +1,13 @@
+<form [formGroup]="searchForm" role="search" (ngSubmit)="onSubmit($event)">
+  <gs-autocomplete
+    [id]="searchInputId"
+    name="query"
+    placeholder="Search for a game..."
+    formControlName="query"
+    [options]="options()"
+    [loading]="gamesStore.isSearching()"
+    [error]="gamesStore.searchError()"
+    (search)="onSearch($event)"
+    (selected)="onSelected($event)"
+  />
+</form>

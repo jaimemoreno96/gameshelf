@@ -9,6 +9,8 @@ describe('mapGameResponseToGame', () => {
       description: 'A metroidvania',
       coverImageUrl: 'https://example.com/cover.jpg',
       releaseDate: '2017-02-24',
+      genres: ['Metroidvania'],
+      screenshotUrls: ['https://example.com/screenshot.jpg'],
     };
 
     const game = mapGameResponseToGame(response);
@@ -20,6 +22,8 @@ describe('mapGameResponseToGame', () => {
       coverImageUrl: 'https://example.com/cover.jpg',
       releaseDate: new Date('2017-02-24'),
       platforms: [],
+      genres: ['Metroidvania'],
+      screenshotUrls: ['https://example.com/screenshot.jpg'],
     });
   });
 

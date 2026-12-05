@@ -20,18 +20,12 @@ type BacklogState = {
   backlogItems: BacklogGame[];
   isLoading: boolean;
   error: string | null;
-  searchResults: GameSearchResult[];
-  isSearching: boolean;
-  searchError: string | null;
 };
 
 const initialState: BacklogState = {
   backlogItems: [],
   isLoading: false,
   error: null,
-  searchResults: [],
-  isSearching: false,
-  searchError: null,
 };
 
 export const BacklogStore = signalStore(
@@ -85,40 +79,6 @@ export const BacklogStore = signalStore(
         }),
       ),
     ),
-
-    /**
-     * Searches the game catalog for games matching a query.
-     *
-     * On failure it keeps the previous results and surfaces an error message.
-     * A successful empty response replaces the results with an empty list.
-     *
-     * @param query The search term.
-     * @param limit Optional maximum number of results; the backend defaults to
-     * 20 when omitted.
-     */
-    searchGames: rxMethod<{ query: string; limit?: number }>(
-      pipe(
-        switchMap(({ query, limit }) => {
-          if (query.trim() === '') {
-            patchState(store, { searchResults: [], searchError: null, isSearching: false });
-            return EMPTY;
-          }
-
-          patchState(store, { isSearching: true, searchError: null });
-
-          return defer(() => gameApi.search(query, limit)).pipe(
-            map((responses) => responses.map(mapGameSearchResponseToSearchResult)),
-            tap((searchResults) => patchState(store, { searchResults })),
-            catchError(() => {
-              patchState(store, { searchError: 'Could not search games.' });
-              return EMPTY;
-            }),
-            finalize(() => patchState(store, { isSearching: false })),
-          );
-        }),
-      ),
-    ),
-
     /**
      * Moves a backlog item to a target column and position.
      *
